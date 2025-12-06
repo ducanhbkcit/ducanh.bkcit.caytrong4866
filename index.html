@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trợ Lý Rà Soát Cây Trồng - Enterprise Ver 2.0</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif:wght@400;700;900&family=Roboto+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CORE STYLING --- */
+        :root {
+            --gov-red-dark: #450a0a;
+            --gov-red-main: #991b1b;
+            --gov-gold: #ffd700;
+            --tech-glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f0f2f5; 
+            color: #1e293b; 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        
+        /* --- GOV BANNER STYLE (DEEP RED) --- */
+        .gov-banner {
+            /* Deep Red Gradient - Trang nghiêm */
+            background: radial-gradient(circle at center, #b91c1c 0%, #7f1d1d 60%, #450a0a 100%);
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-bottom: 4px solid var(--gov-gold); 
+            overflow: hidden;
+            height: 220px; /* Đảm bảo chiều cao thoáng đãng */
+            flex-shrink: 0;
+        }
+
+        /* Họa tiết chìm (Pattern) */
+        .gov-banner::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            z-index: 1;
+        }
+
+        #star-canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 2;
+        }
+        .banner-content { position: relative; z-index: 10; height: 100%; display: flex; align-items: center; }
+
+        /* --- TYPOGRAPHY --- */
+        .title-serif {
+            font-family: 'Noto Serif', serif;
+            text-transform: uppercase;
+        }
+        .responsive-title-1 {
+            font-size: clamp(1.8rem, 3.5vw, 3.5rem); /* Tăng kích thước tiêu đề chính */
+            line-height: 1.3;
+        }
+
+        /* --- TEXT EFFECTS --- */
+        .text-glow-gold {
+            color: var(--gov-gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            animation: pulse-gold 3s infinite ease-in-out;
+        }
+        @keyframes pulse-gold {
+            0%, 100% { text-shadow: 0 0 15px rgba(255, 215, 0, 0.5); }
+            50% { text-shadow: 0 0 30px rgba(255, 215, 0, 0.8), 0 0 10px white; }
+        }
+
+        /* --- ECO-SYSTEM SIDEBAR --- */
+        .eco-sidebar {
+            position: fixed;
+            left: 20px;
+            top: 240px; 
+            bottom: 120px; /* Tránh footer cao hơn */
+            width: 60px;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .eco-sidebar:hover {
+            width: 260px;
+        }
+
+        .tech-btn {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-left: 4px solid var(--gov-red-main);
+            color: #334155;
+            height: 50px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-decoration: none;
+            position: relative;
+        }
+        
+        .tech-btn:hover {
+            transform: translateX(5px);
+            background: white;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            border-left-color: var(--gov-gold);
+        }
+
+        .tech-btn i {
+            width: 60px;
+            text-align: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+            transition: transform 0.3s;
+            background: linear-gradient(45deg, #b91c1c, #dc2626);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .tech-btn:hover i { transform: scale(1.2); }
+
+        .tech-btn span {
+            white-space: nowrap;
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+        
+        .eco-sidebar:hover .tech-btn span {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* --- MAIN LAYOUT ADJUSTMENT --- */
+        .main-container {
+            margin-left: 80px;
+            transition: margin-left 0.3s;
+            height: calc(100vh - 220px); 
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- UI COMPONENTS --- */
+        .control-bar {
+            background: #ffffff; border-bottom: 1px solid #e2e8f0;
+            padding: 10px 20px; display: flex; justify-content: center; align-items: center; gap: 20px;
+        }
+
+        .btn-upload {
+            background: linear-gradient(90deg, #1e293b, #0f172a);
+            border: 1px solid #475569;
+            color: white;
+            padding: 8px 24px;
+            border-radius: 6px;
+            display: flex; align-items: center; gap: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .btn-upload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            border-color: var(--gov-gold);
+        }
+        .text-shine {
+            background: linear-gradient(90deg, #fff, #ffd700, #fff);
+            background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite; font-weight: 800;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+
+        .glass-card {
+            background: white; border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border-radius: 8px;
+        }
+        
+        .list-item {
+            padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; border-left: 3px solid transparent;
+        }
+        .list-item:hover { background-color: #fef2f2; border-left-color: #ce1126; }
+        .list-item.active { background-color: #fff1f2; color: #991b1b; font-weight: 700; border-left-color: #ce1126; }
+
+        .std-input {
+            width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px;
+            font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+        }
+        .std-input:focus { background: #fff; border-color: #ce1126; }
+
+        .scroller { overflow-y: auto; scrollbar-width: thin; }
+        .tech-font { font-family: 'Roboto Mono', monospace; }
+
+        @media print {
+            body { height: auto; overflow: visible; background: white; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .main-container { margin-left: 0; height: auto; }
+            .eco-sidebar { display: none; }
+            table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+            th, td { border: 1px solid #000 !important; padding: 5px; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. ECO-SYSTEM SIDEBAR (LEFT) -->
+    <nav class="eco-sidebar no-print">
+        <a href="https://ducanhbkcit.github.io/ducanh_Quydat_XuanLoc/" target="_blank" class="tech-btn" title="Trang chính">
+            <i class="fa-solid fa-house-chimney"></i>
+            <span>Bộ công cụ PKT (Trang chính)</span>
+        </a>
+        <a href="https://ducanhbkcit.github.io/QuydatXuanLoc_ducanh/" target="_blank" class="tech-btn" title="Trình tự thủ tục">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Trình Tự Thủ Tục</span>
+        </a>
+        <a href="https://notebooklm.google.com/notebook/5cdbc2b5-c953-4d2c-a8f9-3676e0d55dfc" target="_blank" class="tech-btn" title="Trợ lý Đất đai">
+            <i class="fa-solid fa-book-atlas"></i>
+            <span>Trợ lý Lĩnh vực Đất đai</span>
+        </a>
+        <a href="https://ducanhbkcit.github.io/ducanh.bkcit_hotroPKT/" target="_blank" class="tech-btn" title="Bộ Công cụ PKT">
+            <i class="fa-solid fa-toolbox"></i>
+            <span>Bộ Công cụ PKT</span>
+        </a>
+        <a href="https://chatgpt.com/g/g-68eda1f8dd8c81919b938d3053c25008-ho-tro-linh-vuc-pkt-ducanh-bkcit" target="_blank" class="tech-btn" title="Trợ lý GPT">
+            <i class="fa-solid fa-robot"></i>
+            <span>Trợ lý GPT Support</span>
+        </a>
+    </nav>
+
+    <!-- 2. HEADER BANNER -->
+    <header class="gov-banner px-10 no-print flex items-center">
+        <canvas id="star-canvas"></canvas>
+        <div class="banner-content w-full flex items-center gap-10">
+            
+            <!-- Logo Icon (Left) -->
+            <div class="w-32 h-32 rounded-full bg-[#7f1d1d] border-4 border-[#ffd700] shadow-[0_0_30px_rgba(255,215,0,0.6)] flex items-center justify-center group cursor-pointer transition-transform hover:scale-105 shrink-0">
+                <i class="fa-solid fa-seedling text-[#ffd700] text-5xl drop-shadow-md group-hover:rotate-12 transition-transform duration-500"></i>
+            </div>
+            
+            <!-- Title Section -->
+            <div class="flex flex-col justify-center">
+                <h1 class="title-serif font-black text-glow-gold responsive-title-1 mb-2 tracking-wide leading-tight text-left">
+                    TRỢ LÝ HỖ TRỢ RÀ SOÁT CÂY TRỒNG
+                </h1>
+                
+                <p class="text-white/80 text-base font-light italic border-l-4 border-[#ffd700] pl-4 text-left">
+                    Căn cứ Quyết định số 48 & 66/2025/QĐ-UBND của UBND tỉnh Đồng Nai.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. MAIN CONTENT CONTAINER -->
+    <div class="main-container">
+        
+        <!-- Control Bar -->
+        <section class="control-bar no-print shrink-0">
+            <input type="file" id="csv-upload" class="hidden" multiple accept=".csv,.xlsx,.xls" onchange="DataEngine.loadBatch(this)">
+            <button onclick="document.getElementById('csv-upload').click()" class="btn-upload group">
+                <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center border border-white/20">
+                    <i class="fa-solid fa-cloud-arrow-up text-[#ffd700]"></i>
+                </div>
+                <div class="text-left">
+                    <div class="text-[9px] text-gray-300 uppercase">Input Data</div>
+                    <div class="text-sm font-bold uppercase text-shine">NẠP FILE EXCEL</div>
+                </div>
+            </button>
+            <div class="h-8 w-px bg-slate-200"></div>
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Trạng thái</div>
+                    <div id="status-text" class="text-xs font-bold text-slate-700">Sẵn sàng</div>
+                </div>
+                <div class="text-left pl-4 border-l border-slate-200">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">Số lượng</div>
+                    <div id="row-counter" class="text-xl font-mono font-black text-red-600">0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Workspace -->
+        <div class="flex flex-1 overflow-hidden p-4 gap-4 no-print">
+            
+            <!-- LEFT PANEL: TRA CỨU -->
+            <div class="w-6/12 flex flex-col gap-4">
+                <div class="glass-card p-3 flex gap-3 items-center shrink-0 border-l-4 border-l-[#ce1126]">
+                    <i class="fa-solid fa-magnifying-glass text-[#ce1126] ml-2"></i>
+                    <input type="text" id="search-box" placeholder="NHẬP TÊN CÂY (VD: XOÀI, BƯỞI...)" 
+                           class="w-full text-base font-bold text-slate-800 outline-none bg-transparent uppercase placeholder-slate-300"
+                           onkeyup="UI.filterNames()" autocomplete="off">
+                </div>
+
+                <div class="flex-1 flex gap-3 overflow-hidden">
+                    <!-- Names List -->
+                    <div class="w-5/12 glass-card flex flex-col overflow-hidden">
+                        <div class="p-2 border-b bg-slate-50 flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-600 uppercase">1. Danh Mục</span>
+                            <span class="text-[9px] bg-slate-200 px-2 rounded-full font-bold" id="count-names">0</span>
+                        </div>
+                        <div id="list-names" class="flex-1 scroller bg-white">
+                            <div class="h-full flex flex-col items-center justify-center text-slate-300 text-xs">
+                                <i class="fa-regular fa-folder-open text-2xl mb-1"></i><br>Trống
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Specs List -->
+                    <div class="w-7/12 glass-card flex flex-col overflow-hidden border-l-4 border-blue-600">
+                        <div class="p-2 border-b bg-slate-50 flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-600 uppercase">2. Đơn Giá & Quy Cách</span>
+                            <span class="text-[9px] bg-blue-100 text-blue-700 px-2 rounded-full font-bold" id="count-specs">0</span>
+                        </div>
+                        <div id="list-specs" class="flex-1 scroller bg-slate-50/50">
+                            <div class="h-full flex flex-col items-center justify-center text-slate-300 text-xs">
+                                <i class="fa-solid fa-arrow-left text-2xl mb-1"></i><br>Chọn cây
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: TÍNH TOÁN -->
+            <div class="w-6/12 flex flex-col gap-4">
+                
+                <!-- Calculator Card -->
+                <div class="glass-card p-4 border-t-4 border-t-emerald-600 relative">
+                    <div class="flex justify-between items-center mb-3 border-b pb-2">
+                        <h3 class="text-xs font-bold text-emerald-800 uppercase flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Tính Toán (QĐ 66/2025)
+                        </h3>
+                        <span class="text-[9px] bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded border border-yellow-200" id="density-badge">
+                            Chờ lệnh...
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-3 bg-slate-50 p-2 rounded border border-slate-100">
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">Mật độ chuẩn (cây/ha)</label>
+                            <input type="number" id="std-density" class="std-input font-bold text-blue-700 bg-white" placeholder="Auto..." readonly>
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-red-600 uppercase block mb-1">Diện tích đất trồng (m²)</label>
+                            <input type="number" id="land-area" class="std-input font-bold text-slate-800 border-red-200" placeholder="Nhập DT..." oninput="Calculator.updateLimit()">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 mb-3">
+                        <div class="col-span-1">
+                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">SL Thực tế</label>
+                            <input type="number" id="inp-qty" value="1" min="0" class="std-input text-xl font-black text-center h-10" oninput="Calculator.updateLimit()">
+                        </div>
+                        <div class="col-span-1 relative">
+                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">SL Được Tính</label>
+                            <input type="number" id="final-qty" class="std-input text-xl font-black text-emerald-700 text-center h-10 bg-emerald-50 border-emerald-300" readonly>
+                            <i class="fa-solid fa-arrow-right absolute -left-2 top-8 text-slate-300"></i>
+                        </div>
+                         <div class="col-span-1">
+                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">Đơn vị</label>
+                             <div id="unit-display" class="std-input text-center text-xs font-bold bg-gray-100 h-10 flex items-center justify-center">...</div>
+                        </div>
+                    </div>
+
+                    <div id="logic-alert" class="hidden mb-3 p-2 text-[10px] rounded border"></div>
+
+                    <div class="flex justify-between items-end">
+                        <div>
+                            <label class="flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" id="chk-support" class="accent-emerald-600">
+                                <span class="text-[10px] text-slate-600 font-bold">Đất sai mục đích (80%)</span>
+                            </label>
+                            <div class="text-[9px] text-slate-400 mt-1">Đơn giá: <span id="lbl-price" class="font-bold text-slate-700">0</span></div>
+                        </div>
+                        <button onclick="Calculator.add()" class="bg-emerald-700 text-white font-bold py-2 px-6 rounded shadow-lg hover:bg-emerald-600 transition-all uppercase text-xs tracking-widest flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Thêm
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bill List -->
+                <div class="glass-card flex-1 flex flex-col overflow-hidden">
+                    <div class="p-2 border-b bg-slate-50 flex justify-between items-center shrink-0">
+                        <input type="text" id="project-name" placeholder="NHẬP TÊN CHỦ HỘ / DỰ ÁN..." class="bg-transparent text-xs font-bold w-1/2 outline-none uppercase text-slate-700">
+                        <div class="text-right">
+                            <div class="text-[9px] text-slate-400 uppercase">Tổng giá trị</div>
+                            <div id="grand-total" class="text-lg font-bold text-red-600 leading-none">0 ₫</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 scroller bg-white relative">
+                        <table class="w-full text-left">
+                            <thead class="sticky top-0 bg-slate-100 text-[9px] uppercase text-slate-500 font-bold z-10">
+                                <tr>
+                                    <th class="p-2 w-6 text-center">#</th>
+                                    <th class="p-2">Hạng Mục</th>
+                                    <th class="p-2 text-center">Mật độ</th>
+                                    <th class="p-2 text-center">SL Tính</th>
+                                    <th class="p-2 text-right">Thành Tiền</th>
+                                    <th class="p-2 w-6"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="bill-body" class="text-xs text-slate-700 font-medium"></tbody>
+                        </table>
+                        <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-40">
+                            <i class="fa-solid fa-file-invoice-dollar text-4xl text-slate-300 mb-2"></i>
+                            <span class="text-xs font-medium text-slate-400">Chưa có dữ liệu</span>
+                        </div>
+                    </div>
+
+                    <div class="p-2 border-t bg-slate-50 flex gap-2 justify-end">
+                        <button onclick="Calculator.reset()" class="text-red-500 hover:bg-red-50 px-3 py-1 rounded text-xs font-bold">Xóa Hết</button>
+                        <button onclick="Exporter.excel()" class="bg-white border border-emerald-500 text-emerald-600 px-3 py-1 rounded text-xs font-bold shadow-sm">Xuất Excel</button>
+                        <button onclick="window.print()" class="bg-slate-800 text-white px-3 py-1 rounded text-xs font-bold shadow-sm"><i class="fa-solid fa-print mr-1"></i> In</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FOOTER (Trang trọng - Chứa thông tin Product) -->
+        <footer class="bg-slate-900 text-white py-4 px-6 shrink-0 no-print border-t-4 border-[#ffd700]">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                
+                <!-- Product Info & Contact (Moved from Header) -->
+                <div class="text-center md:text-left">
+                    <div class="text-[#ffd700] font-bold text-base uppercase tracking-widest mb-1 font-serif">
+                        Product by ducanh.bkcit
+                    </div>
+                    <div class="text-slate-300 text-sm font-mono flex flex-col md:flex-row gap-2 md:gap-6 mt-1">
+                        <span class="flex items-center gap-2 text-white/90">
+                            <i class="fa-solid fa-phone text-[#ffd700]"></i> 0901.951.525 - 0859.749.525
+                        </span>
+                        <span class="hidden md:inline text-slate-600">|</span>
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-location-dot text-[#ffd700]"></i> Xuân Lộc - Đồng Nai
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Version Badges (Moved from Header) -->
+                <div class="flex gap-2">
+                    <span class="px-3 py-1 bg-gradient-to-r from-green-900 to-green-800 text-green-300 text-xs font-bold rounded border border-green-500/50 uppercase tracking-wide shadow-lg">
+                        Ver 2.0
+                    </span>
+                    <span class="px-3 py-1 bg-gradient-to-r from-blue-900 to-blue-800 text-blue-300 text-xs font-bold rounded border border-blue-500/50 uppercase tracking-wide shadow-lg">
+                        Enterprise
+                    </span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- PRINT TEMPLATE -->
+    <div class="print-only p-8 bg-white text-black font-serif text-sm">
+        <div class="flex justify-between items-start mb-4">
+            <div class="text-center w-5/12">
+                <p class="font-bold text-xs uppercase">UBND TỈNH ĐỒNG NAI</p>
+                <p class="font-bold text-xs">HỘI ĐỒNG BỒI THƯỜNG, HT & TĐC</p>
+                <div class="w-16 border-t border-black mx-auto mt-1"></div>
+            </div>
+            <div class="text-center w-5/12">
+                <p class="font-bold text-xs uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+                <p class="font-bold text-xs underline">Độc lập - Tự do - Hạnh phúc</p>
+            </div>
+        </div>
+        <h1 class="text-xl font-bold text-center uppercase mt-6 mb-2">BẢNG TỔNG HỢP KINH PHÍ BỒI THƯỜNG CÂY TRỒNG</h1>
+        <p class="text-center italic text-xs mb-6" id="print-subtitle">...</p>
+        <div class="text-xs text-justify mb-4">
+            <p class="font-bold italic underline mb-1">Căn cứ pháp lý:</p>
+            <ul class="list-disc pl-5">
+                <li>Luật Đất đai 2024; NĐ 88, 101, 102, 71, 112/2024/NĐ-CP; NĐ 151/2025/NĐ-CP.</li>
+                <li>QĐ 48/2025/QĐ-UBND và QĐ 66/2025/QĐ-UBND của UBND tỉnh Đồng Nai.</li>
+            </ul>
+        </div>
+        <table class="w-full border border-black collapse text-xs">
+            <thead>
+                <tr class="bg-gray-100 font-bold">
+                    <th class="border border-black p-1 text-center w-8">STT</th>
+                    <th class="border border-black p-1 text-left">Hạng Mục</th>
+                    <th class="border border-black p-1 text-center">ĐVT</th>
+                    <th class="border border-black p-1 text-right">Đơn Giá</th>
+                    <th class="border border-black p-1 text-center">SL Thực</th>
+                    <th class="border border-black p-1 text-center">Mật độ</th>
+                    <th class="border border-black p-1 text-center">SL Tính</th>
+                    <th class="border border-black p-1 text-center">HS</th>
+                    <th class="border border-black p-1 text-right">Thành Tiền</th>
+                </tr>
+            </thead>
+            <tbody id="print-body"></tbody>
+            <tfoot>
+                <tr class="font-bold">
+                    <td colspan="8" class="border border-black p-1 text-right uppercase">Tổng Cộng</td>
+                    <td class="border border-black p-1 text-right" id="print-total">0</td>
+                </tr>
+            </tfoot>
+        </table>
+        <div class="flex justify-between text-center mt-8">
+            <div class="w-1/3"><p class="font-bold text-xs uppercase">Người Lập Bảng</p></div>
+            <div class="w-1/3"><p class="font-bold text-xs uppercase">Chủ Hộ</p></div>
+            <div class="w-1/3"><p class="font-bold text-xs uppercase">Hội Đồng BT & TĐC</p></div>
+        </div>
+    </div>
+
+    <!-- LOGIC -->
+    <script>
+        // --- 1. LEGAL DATA (QĐ 66/2025) ---
+        const LegalDB = {
+            densities: {
+                "bưởi": 210, "chanh": 625, "cam": 1111, "quýt": 1111, "bơ": 186,
+                "chôm chôm": 180, "nhãn": 400, "vải": 330, "dâu da": 400, "đào": 525,
+                "mận": 493, "lý": 500, "hồng quân": 500, "nho thân gỗ": 1111, "thanh long": 1100,
+                "vú sữa": 200, "xoài": 240, "sơri": 1110, "cóc": 280, "na": 1111, "mãng cầu": 1111,
+                "xiêm": 625, "bòn bon": 240, "măng cụt": 200, "mít": 210, "sầu riêng": 156,
+                "khế": 330, "chùm ruột": 240, "táo": 1111, "me": 156, "lựu": 833, "ổi": 1111,
+                "sapoche": 286, "lekima": 278, "đào tiên": 280, "cau": 1110, "dừa": 123,
+                "sa kê": 280, "chanh dây": 1300, "cà phê": 1111, "cacao": 1110, "điều": 180,
+                "tiêu": 1115, "chè": 18750, "cao su": 555, "cà ri": 1110, "chùm ngây": 5000,
+                "dứa": 47600, "gấc": 500, "đu đủ": 2000, "dâu tằm": 2778,
+                "tre tàu": 200, "tre gai": 200, "mạnh tông": 200, "tre mỡ": 1100, "tầm vông": 1100, "lồ ô": 1100, "trúc": 1100,
+                "gỗ": 833, "keo": 2000, "bạch đàn": 2000, "ngập mặn": 4400, "chuối": 2500
+            }
+        };
+
+        // --- 2. GOLDEN RAIN (FALLING STARS) ---
+        const initStars = () => {
+            const canvas = document.getElementById('star-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height, stars = [];
+            const resize = () => { width = canvas.width = canvas.parentElement.offsetWidth; height = canvas.height = canvas.parentElement.offsetHeight; };
+            window.addEventListener('resize', resize); resize();
+            
+            class Star {
+                constructor() { this.reset(true); }
+                reset(initial = false) {
+                    this.x = Math.random() * width; this.y = initial ? Math.random() * height : -10;
+                    this.size = Math.random() * 1.5 + 0.5; this.speed = Math.random() * 2 + 1; this.opacity = Math.random() * 0.8 + 0.2;
+                }
+                draw() {
+                    ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = this.opacity; ctx.fillStyle = '#FFD700'; 
+                    ctx.beginPath(); ctx.arc(0, 0, this.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                }
+                update() { this.y += this.speed; if(this.y > height + 10) this.reset(); }
+            }
+            for(let i=0; i<150; i++) stars.push(new Star());
+            const animate = () => { ctx.clearRect(0, 0, width, height); stars.forEach(s => { s.update(); s.draw(); }); requestAnimationFrame(animate); }
+            animate();
+        };
+
+        // --- 3. CORE LOGIC ---
+        const App = {
+            raw: [], grouped: {}, bill: [], current: null,
+            init: function() {
+                initStars();
+                window.onbeforeprint = () => document.getElementById('print-subtitle').innerText = "Dự án: " + (document.getElementById('project-name').value || "...................");
+            }
+        };
+
+        const DataEngine = {
+            loadBatch: function(input) {
+                const files = input.files;
+                if (!files.length) return;
+                document.getElementById('status-text').innerText = "Đang xử lý...";
+                document.getElementById('status-text').classList.add('text-red-600', 'animate-pulse');
+                App.raw = []; let loaded = 0;
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(sheet, {header: 1});
+                        App.raw = [...App.raw, ...this.processRows(rows, file.name)];
+                        loaded++; if (loaded === files.length) this.finalize();
+                    };
+                    reader.readAsArrayBuffer(file);
+                });
+            },
+            processRows: function(rows, source) {
+                if (rows.length < 2) return [];
+                let hIdx = -1;
+                for(let i=0; i<Math.min(rows.length, 20); i++) {
+                    const str = (rows[i]||[]).join(' ').toLowerCase();
+                    if(str.includes('tên') && (str.includes('giá') || str.includes('tiền'))) { hIdx = i; break; }
+                }
+                if (hIdx === -1) return [];
+                const h = rows[hIdx].map(c => String(c).toLowerCase());
+                const map = {
+                    name: h.findIndex(c => c.includes('tên')),
+                    specs: h.findIndex(c => c.includes('thông số') || c.includes('quy cách') || c.includes('mô tả')),
+                    unit: h.findIndex(c => c.includes('đvt') || c.includes('đơn vị')),
+                    price: h.findIndex(c => c.includes('giá') || c.includes('tiền'))
+                };
+                if (map.name < 0 || map.price < 0) return [];
+                const data = [];
+                for(let i = hIdx+1; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (!row[map.name]) continue;
+                    let priceVal = parseInt(String(row[map.price]).replace(/[^0-9]/g, ''));
+                    if (!isNaN(priceVal) && priceVal > 0) {
+                        let nameVal = String(row[map.name]).trim();
+                        let norm = UI.normalize(nameVal);
+                        
+                        let densityMatch = nameVal.match(/(\d+)[\s]?(cây|bụi)\/ha/i);
+                        let extractedDensity = densityMatch ? parseInt(densityMatch[1]) : null;
+
+                        data.push({
+                            id: Math.random().toString(36).substr(2, 9),
+                            name: nameVal.charAt(0).toUpperCase() + nameVal.slice(1),
+                            norm: norm,
+                            specs: map.specs > -1 ? String(row[map.specs]||'').trim() : '(Tiêu chuẩn)',
+                            unit: map.unit > -1 ? String(row[map.unit]||'Cây').trim() : 'Cây',
+                            price: priceVal,
+                            source: source,
+                            extractedDensity: extractedDensity
+                        });
+                    }
+                }
+                return data;
+            },
+            finalize: function() {
+                App.grouped = {};
+                App.raw.forEach(item => {
+                    if (!App.grouped[item.name]) App.grouped[item.name] = [];
+                    App.grouped[item.name].push(item);
+                });
+                document.getElementById('status-text').innerText = "Sẵn sàng";
+                document.getElementById('status-text').className = "text-xs font-bold text-emerald-700";
+                document.getElementById('row-counter').innerText = App.raw.length.toLocaleString('vi-VN');
+                UI.filterNames();
+            }
+        };
+
+        const UI = {
+            normalize: (str) => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"),
+            filterNames: function() {
+                const q = this.normalize(document.getElementById('search-box').value);
+                const names = Object.keys(App.grouped).filter(n => this.normalize(n).includes(q)).sort();
+                document.getElementById('count-names').innerText = names.length;
+                const list = document.getElementById('list-names');
+                list.innerHTML = names.length ? names.slice(0, 100).map(n => `
+                    <div class="list-item group" onclick="UI.selectMaster('${n.replace(/'/g, "\\'")}', this)">
+                        <div class="flex items-center gap-2">
+                             <i class="fa-solid fa-leaf text-slate-300 text-[10px] group-hover:text-red-500"></i>
+                             <span class="font-bold text-slate-700 text-xs group-hover:text-red-700 truncate w-32">${n}</span>
+                        </div>
+                        <span class="text-[9px] bg-slate-100 text-slate-500 px-2 rounded-full border border-slate-200">${App.grouped[n].length}</span>
+                    </div>`).join('') : '<div class="p-4 text-center text-slate-400 text-xs">Không có dữ liệu</div>';
+            },
+            selectMaster: function(name, el) {
+                document.querySelectorAll('.list-item').forEach(i => i.classList.remove('active')); el.classList.add('active');
+                const items = App.grouped[name].sort((a,b) => a.price - b.price);
+                document.getElementById('count-specs').innerText = items.length;
+                document.getElementById('list-specs').innerHTML = items.map(item => `
+                    <div class="p-2 border-b border-slate-100 cursor-pointer hover:bg-blue-50 transition group" onclick="UI.selectSpec('${item.id}', this)">
+                        <div class="flex justify-between items-start">
+                            <div class="w-3/4 pr-2">
+                                <div class="text-xs text-slate-700 font-medium group-hover:text-blue-700">${item.specs}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-mono font-bold text-emerald-600 text-xs">${item.price.toLocaleString('vi-VN')}</div>
+                                <div class="text-[9px] text-slate-400 uppercase">${item.unit}</div>
+                            </div>
+                        </div>
+                    </div>`).join('');
+                App.current = null;
+            },
+            selectSpec: function(id, el) {
+                const all = document.getElementById('list-specs').children;
+                for(let c of all) c.classList.remove('bg-blue-100', 'border-l-4', 'border-blue-500');
+                el.classList.add('bg-blue-100', 'border-l-4', 'border-blue-500');
+                App.current = App.raw.find(i => i.id === id);
+                document.getElementById('lbl-price').innerText = App.current.price.toLocaleString('vi-VN') + " ₫";
+                document.getElementById('unit-display').innerText = App.current.unit.toUpperCase();
+
+                let density = App.current.extractedDensity;
+                if (!density) {
+                    const name = App.current.norm;
+                    for (const [key, val] of Object.entries(LegalDB.densities)) {
+                        if (name.includes(key)) { density = val; break; }
+                    }
+                }
+                
+                const dInput = document.getElementById('std-density');
+                const badge = document.getElementById('density-badge');
+                if (density) {
+                    dInput.value = density;
+                    badge.innerHTML = `<i class="fa-solid fa-check"></i> Có mật độ chuẩn: ${density}/ha`;
+                    badge.className = "text-[9px] bg-green-100 text-green-800 px-2 py-0.5 rounded border border-green-200";
+                } else {
+                    dInput.value = "";
+                    badge.innerHTML = "Chưa có mật độ quy định";
+                    badge.className = "text-[9px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded border border-gray-200";
+                }
+                Calculator.updateLimit();
+            }
+        };
+
+        const Calculator = {
+            updateLimit: function() {
+                if (!App.current) return;
+                const area = parseFloat(document.getElementById('land-area').value) || 0;
+                const density = parseFloat(document.getElementById('std-density').value) || 0;
+                const actualQty = parseFloat(document.getElementById('inp-qty').value) || 0;
+                const alertBox = document.getElementById('logic-alert');
+                const finalInp = document.getElementById('final-qty');
+
+                if (area > 0 && density > 0) {
+                    const limit = (area / 10000) * density;
+                    const limitRounded = Math.ceil(limit);
+
+                    if (actualQty > limitRounded) {
+                        finalInp.value = limitRounded;
+                        alertBox.className = "mb-3 p-2 text-[10px] rounded border bg-red-50 border-red-200 text-red-700 block animate-pulse";
+                        alertBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <b>CẢNH BÁO VƯỢT MẬT ĐỘ!</b><br>Thực tế: ${actualQty} > Trần: ${limitRounded} (DT: ${area}m² x MĐ: ${density})<br>-> Hệ thống tự động tính theo số lượng trần (QĐ 66).`;
+                    } else {
+                        finalInp.value = actualQty;
+                        alertBox.className = "mb-3 p-2 text-[10px] rounded border bg-blue-50 border-blue-200 text-blue-700 block";
+                        alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> <b>HỢP LỆ (QĐ 66):</b> Thực tế ${actualQty} <= Trần ${limitRounded}.`;
+                    }
+                } else {
+                    finalInp.value = actualQty;
+                    alertBox.className = "hidden";
+                    if(density > 0 && area === 0) {
+                         alertBox.className = "mb-3 p-2 text-[10px] rounded border bg-yellow-50 border-yellow-200 text-yellow-700 block";
+                         alertBox.innerHTML = "Vui lòng nhập <b>Diện tích đất</b> để kiểm tra mật độ trần.";
+                    }
+                }
+            },
+
+            add: function() {
+                if (!App.current) return alert("Vui lòng chọn cây!");
+                const qty = parseFloat(document.getElementById('final-qty').value);
+                const actualQty = parseFloat(document.getElementById('inp-qty').value);
+                const density = parseFloat(document.getElementById('std-density').value) || 0;
+                
+                if (!qty || qty <= 0) return alert("Số lượng tính toán phải lớn hơn 0!");
+
+                const isSupport = document.getElementById('chk-support').checked;
+                const factor = isSupport ? 0.8 : 1.0;
+                const total = Math.round(App.current.price * qty * factor);
+                
+                let note = "";
+                if (density > 0 && actualQty > qty) {
+                    note = `<br><span class='text-[9px] text-red-500 italic'>* Đã cắt giảm ${actualQty - qty} cây vượt mật độ (QĐ66)</span>`;
+                }
+
+                App.bill.push({ ...App.current, qty, actualQty, density, factor, total, note });
+                this.render();
+                document.getElementById('inp-qty').value = 1;
+                this.updateLimit();
+            },
+
+            render: function() {
+                const tbody = document.getElementById('bill-body');
+                const pbody = document.getElementById('print-body');
+                const empty = document.getElementById('empty-state');
+                let sum = 0;
+
+                if (App.bill.length === 0) {
+                    tbody.innerHTML = ''; pbody.innerHTML = ''; empty.classList.remove('hidden');
+                    document.getElementById('grand-total').innerText = "0 ₫";
+                    document.getElementById('print-total').innerText = "0 ₫";
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                const html = App.bill.map((item, i) => {
+                    sum += item.total;
+                    const factorTag = item.factor < 1 ? `<span class="bg-red-100 text-red-700 px-1 rounded text-[9px] font-bold ml-1">80%</span>` : '';
+                    const densityInfo = item.density ? `<div class="text-[9px] text-slate-400">MĐ: ${item.density}/ha</div>` : '-';
+                    
+                    return {
+                        ui: `
+                        <tr class="border-b border-slate-100 hover:bg-yellow-50 transition group">
+                            <td class="p-2 text-center text-slate-400 text-[9px] font-bold">${i+1}</td>
+                            <td class="p-2">
+                                <div class="font-bold text-slate-800 text-xs">${item.name}</div>
+                                <div class="text-[9px] text-slate-500 truncate w-32">${item.specs}</div>
+                                ${item.note} ${factorTag}
+                            </td>
+                            <td class="p-2 text-center">${densityInfo}</td>
+                            <td class="p-2 text-center font-bold text-emerald-700">${item.qty.toLocaleString('vi-VN')}</td>
+                            <td class="p-2 text-right font-mono font-bold text-slate-700 text-xs">${item.total.toLocaleString('vi-VN')}</td>
+                            <td class="p-2 text-center"><i onclick="Calculator.remove(${i})" class="fa-solid fa-trash-can text-slate-300 hover:text-red-500 cursor-pointer"></i></td>
+                        </tr>`,
+                        print: `
+                        <tr>
+                            <td class="border border-black p-1 text-center">${i+1}</td>
+                            <td class="border border-black p-1 text-left"><strong>${item.name}</strong><br>${item.specs} ${item.note.replace(/<[^>]*>/g, '')}</td>
+                            <td class="border border-black p-1 text-center">${item.unit}</td>
+                            <td class="border border-black p-1 text-right">${item.price.toLocaleString('vi-VN')}</td>
+                            <td class="border border-black p-1 text-center">${item.actualQty.toLocaleString('vi-VN')}</td>
+                            <td class="border border-black p-1 text-center">${item.density || '-'}</td>
+                            <td class="border border-black p-1 text-center font-bold">${item.qty.toLocaleString('vi-VN')}</td>
+                            <td class="border border-black p-1 text-center">${item.factor}</td>
+                            <td class="border border-black p-1 text-right font-bold">${item.total.toLocaleString('vi-VN')}</td>
+                        </tr>`
+                    };
+                });
+                tbody.innerHTML = html.map(x => x.ui).join('');
+                pbody.innerHTML = html.map(x => x.print).join('');
+                const totalStr = sum.toLocaleString('vi-VN') + " ₫";
+                document.getElementById('grand-total').innerText = totalStr;
+                document.getElementById('print-total').innerText = totalStr;
+            },
+            remove: function(i) { if(confirm("Xóa dòng này?")) { App.bill.splice(i, 1); this.render(); } },
+            reset: function() { if(confirm("Xóa toàn bộ bảng tính?")) { App.bill = []; this.render(); } }
+        };
+
+        const Exporter = {
+            excel: function() {
+                if(App.bill.length === 0) return alert("Chưa có dữ liệu!");
+                const data = [
+                    ["STT", "Tên Hạng Mục", "Quy Cách", "ĐVT", "Đơn Giá", "SL Thực Tế", "Mật độ/ha", "SL Được Tính", "Hệ Số", "Thành Tiền", "Ghi Chú"],
+                    ...App.bill.map((item, i) => [
+                        i+1, item.name, item.specs, item.unit, item.price, item.actualQty, item.density, item.qty, item.factor, item.total, item.note.replace(/<[^>]*>/g, '')
+                    ]),
+                    ["", "", "", "", "", "", "", "TỔNG CỘNG", "", App.bill.reduce((sum, i) => sum + i.total, 0), ""]
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "BangTinhChiTiet");
+                XLSX.writeFile(wb, "Bang_Chiet_Tinh_GPMB_QD66.xlsx");
+            }
+        };
+
+        window.onload = App.init;
+    </script>
+</body>
+</html>
